@@ -109,9 +109,11 @@ def find_nested(boxes: np.ndarray, containment_thr: float = 0.7) -> list[tuple]:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--reviewed", default="data/hand/ADD_reviewed/labels/train",
+    p.add_argument("--reviewed", "--final", default="data/hand/ADD_reviewed/labels/train",
+                   dest="reviewed",
                    help="dir with reviewed YOLO label .txt files")
-    p.add_argument("--original", default="data/predictions/eval_ADD_forward_highway_imgsz1920_conf005_FROZEN",
+    p.add_argument("--original", "--auto", default="data/predictions/eval_ADD_forward_highway_imgsz1920_conf005_FROZEN",
+                   dest="original",
                    help="dir with original FROZEN YOLO label .txt files")
     p.add_argument("--out", default="analysis/label_edits_ADD")
     p.add_argument("--img-w", type=int, default=1920)

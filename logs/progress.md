@@ -10,3 +10,15 @@
 | 08:50 | Stage B start: unzipped data/hand/ADD.zip → data/hand/ADD_reviewed/ (54 frames) |
 | 08:51 | Stage B: created analysis/add_bridge_check/ crops (first/middle/last + zoom at Y=90/100/110/120) |
 | 08:51 | Stage B: proposed overpass Y=100 (lower edge ~90px + 10px safety); WAITING for confirmation |
+| 09:05 | Stage B: Y=100 confirmed by user |
+| 09:05 | Stage B: ran label_edit_stats.py --ignore-above-y 100 → analysis/label_edits_ADD/summary.md |
+| 09:05 | Stage B: 9.0 FP removed/frame, 0 FN added; nested_boxes.csv: 373 exact duplicates + 128 one-way |
+| 09:06 | Stage B: nested crops saved to analysis/label_edits_ADD/nested_crops/ (501 files + 2 contact sheets) |
+| 09:06 | Stage B: WAIT — user to review nested boxes and fix or confirm |
+| 09:20 | Stage B: user directed to fix duplicates in labels (not CVAT); 128 one-way pairs confirmed fine |
+| 09:20 | Stage B cause: YOLO detected same vehicle twice with diff COCO classes (car+truck 319, bus+truck 39, bus+car 6) |
+| 09:21 | Stage B dedup: 353 removed from ADD_reviewed_dedup, 359 from FROZEN_dedup (IoU>=0.9 keep largest) |
+| 09:21 | Stage B check: A-D prepared labels — A:7, B:4, C:7, D:46 near-dups (count only, not changed) |
+| 09:22 | Stage B: reran label_edit_stats.py on dedup dirs → analysis/label_edits_ADD_dedup/summary.md |
+| 09:22 | Stage B: 8.9 FP/frame removed, 0 FN added, 173 remaining nested pairs (all legitimate overlaps) |
+| 09:23 | Stage B: updated runs/cv/decision.md with dedup details; committed |

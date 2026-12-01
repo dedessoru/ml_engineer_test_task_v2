@@ -49,11 +49,29 @@ neither counted as TP/FN nor as FP. Equivalent to ~500 m slant range.
 
 ## 6. ADD evaluation region
 
-Region above the overpass (y < **Y px**) is unreviewed and excluded from evaluation
-for both GT and predictions.
-
-Proposed Y: **100** (lower edge of overpass ≈ 90 px + 10 px margin).  
-Confirmed Y: **TBD** — awaiting user confirmation (Stage B WAIT).
+Region above the overpass (y < **100 px**) is unreviewed and excluded from evaluation
+for both GT and predictions. Y confirmed by user on 2026-12-01.
 
 Reason: vehicles above the overpass deck cannot be seen from the drone's vantage
 point and were not labelled.
+
+## 7. ADD GT deduplication
+
+**353 boxes removed** from `data/hand/ADD_reviewed/labels/train` (IoU ≥ 0.9, keep
+largest) → written to `data/hand/ADD_reviewed_dedup/labels/train`. Same rule applied
+to the FROZEN auto labels (**359 boxes removed** →
+`data/predictions/eval_ADD_forward_highway_imgsz1920_conf005_FROZEN_dedup`) so that
+edit counts in `analysis/label_edits_ADD_dedup/summary.md` are not inflated by
+the duplicates.
+
+**Cause:** YOLO26x detected the same vehicle twice under two different COCO classes
+(car+truck: 319 pairs, bus+truck: 39, bus+car: 6). After collapsing all vehicle
+classes to class 0, both detections became indistinguishable in the YOLO label file
+and both survived CVAT review.
+
+**Consistency check — prepared/labels A-D (count only, no change; training already
+drops exact string duplicates):**  
+A: 7 pairs in 5 frames · B: 4 in 4 frames · C: 7 in 6 frames · D: 46 in 22 frames.
+Small relative to frame box counts; noted, not fixed (outside scope).
+
+**Stage E uses `data/hand/ADD_reviewed_dedup/labels/train` as `--gt` for ADD.**

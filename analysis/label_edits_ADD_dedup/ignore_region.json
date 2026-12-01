@@ -1,0 +1,4 @@
+{
+  "ignore_above_y_px": 100.0,
+  "reason": "Region above the overpass is not visible from the drone and was not labelled."
+}
