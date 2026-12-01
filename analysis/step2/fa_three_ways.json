@@ -1,0 +1,38 @@
+{
+  "ADD": {
+    "max_f1": {
+      "FP": 2704,
+      "frames": 54,
+      "fps": 5.0,
+      "fa_per_frame": 50.07,
+      "fa_per_min_realtime": 15022.2,
+      "fa_per_min_formula_FPx60/N": 3004.4
+    },
+    "target_fa": {
+      "FP": 73,
+      "frames": 54,
+      "fps": 5.0,
+      "fa_per_frame": 1.35,
+      "fa_per_min_realtime": 405.6,
+      "fa_per_min_formula_FPx60/N": 81.1
+    }
+  },
+  "eval_city": {
+    "max_f1": {
+      "FP": 1721,
+      "frames": 31,
+      "fps": 1.0,
+      "fa_per_frame": 55.52,
+      "fa_per_min_realtime": 3331.0,
+      "fa_per_min_formula_FPx60/N": 3331.0
+    },
+    "target_fa": {
+      "FP": 20,
+      "frames": 31,
+      "fps": 1.0,
+      "fa_per_frame": 0.65,
+      "fa_per_min_realtime": 38.7,
+      "fa_per_min_formula_FPx60/N": 38.7
+    }
+  }
+}

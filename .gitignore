@@ -1,0 +1,35 @@
+# large data directories
+data/images/
+data/prepared/
+data/dense/
+
+# source video files (keep local)
+data/*.mp4
+data/cvat/
+data/hand/*.zip
+
+# model checkpoints (keep only final)
+*.pt
+!runs/final/model.pt
+
+# archives
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv*/
+
+# macOS
+.DS_Store
+
+# Claude Code local settings
+.claude/
+data/hand/.claude/
+
+# large intermediate outputs
+data/predictions/
+runs/cv_smoke/
+runs/cv/fold_*/iter_*.pt
+runs/cv/fold_*/last.pt
