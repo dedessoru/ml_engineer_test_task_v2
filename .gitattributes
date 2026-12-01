@@ -1,3 +1,5 @@
 *.pt filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 data/cvat/*.zip filter=lfs diff=lfs merge=lfs -text
+data/images/**/*.png filter=lfs diff=lfs merge=lfs -text
+data/predictions/**/*.png filter=lfs diff=lfs merge=lfs -text
