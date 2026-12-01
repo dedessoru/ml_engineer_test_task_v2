@@ -34,3 +34,4 @@
 | 10:18 | Stage E: evaluate_clip.py on ADD (--ignore-above-y 100, --times frames.csv) |
 | 10:18 | Stage E: evaluate_clip.py on eval_city (--fps 1) |
 | 10:19 | Stage E: 5 overlay PNGs + H.264 video copied to deliverables/ per clip |
+| 10:25 | Stage F: wrote README.md draft; WAITING for review |
