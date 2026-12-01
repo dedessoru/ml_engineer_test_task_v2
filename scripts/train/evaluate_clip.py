@@ -52,6 +52,8 @@ def main():
     p.add_argument("--times", help="CSV with frame_file,time_sec (exact PTS); default index/fps")
     p.add_argument("--model-dir", default="runs/final")
     p.add_argument("--overlays", type=int, default=5)
+    p.add_argument("--ignore-above-y", type=float, default=None,
+                   help="exclude GT and predictions with centre y < this value (px, original resolution)")
     a = p.parse_args()
     md = Path(a.model_dir)
     cfg = Config.from_json(md / "config.json")
@@ -70,6 +72,13 @@ def main():
         gt = read(Path(a.gt) / (fp.stem + ".txt"), W0, H0, False) * s
         pr = read(Path(a.pred) / (fp.stem + ".txt"), W0, H0, True)
         pr[:, :4] *= s
+        if a.ignore_above_y is not None:
+            # filter GT and predictions whose centre y (original px) < ignore_above_y
+            y_thr = a.ignore_above_y * s
+            if len(gt):
+                gt = gt[((gt[:, 1] + gt[:, 3]) / 2) >= y_thr]
+            if len(pr):
+                pr = pr[((pr[:, 1] + pr[:, 3]) / 2) >= y_thr]
         data.append((fp, s, times.get(fp.stem, i / a.fps), gt, pr))
     out = Path(md / f"eval_{a.name}"); out.mkdir(parents=True, exist_ok=True)
 

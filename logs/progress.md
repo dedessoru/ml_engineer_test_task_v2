@@ -22,3 +22,7 @@
 | 09:22 | Stage B: reran label_edit_stats.py on dedup dirs → analysis/label_edits_ADD_dedup/summary.md |
 | 09:22 | Stage B: 8.9 FP/frame removed, 0 FN added, 173 remaining nested pairs (all legitimate overlaps) |
 | 09:23 | Stage B: updated runs/cv/decision.md with dedup details; committed |
+| 09:48 | Stage C: CV finished — chosen_iter=2500, max_f1=0.22, target_fa=0.64 |
+| 09:48 | Stage C: exception rule not triggered (chosen=2500 ≠ last=3000, AP dipped at 3000) |
+| 09:49 | Stage C: decision.md filled with thresholds; committed |
+| 09:49 | Stage C: added --ignore-above-y to evaluate_clip.py |

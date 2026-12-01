@@ -11,14 +11,14 @@
 **max_f1** from `runs/cv/thresholds.json` — the threshold that maximises F1 on the
 pooled leave-one-video-out validation predictions.
 
-Value: **TBD** (filled in Stage C)
+Value: **0.22** (from runs/cv/thresholds.json, 2026-12-01)
 
 ## 2. Secondary threshold
 
 **target_fa** — highest confidence score such that FA ≤ 30 false alarms per minute
-on pooled validation.
+on pooled validation. Target met: FA = 28.7/min at threshold 0.64.
 
-Value: **TBD** (filled in Stage C)
+Value: **0.64** (from runs/cv/thresholds.json, 2026-12-01)
 
 The README main table uses the **primary (max_f1)** threshold.
 
@@ -27,13 +27,12 @@ The README main table uses the **primary (max_f1)** threshold.
 Chosen by `train_cv.py` rule 1: earliest evaluated iteration whose mean validation
 AP (0–400 m, centre match) over 4 folds is within 1 % of the best.
 
-Value: **TBD** (filled in Stage C)
+Value: **2500** (from runs/cv/cv_summary.json, 2026-12-01)
 
-**Exception rule (decided now, before seeing CV results):**  
-If the chosen iteration equals the *last* evaluated iteration AND the mean AP rose
-by more than 2 % between the last two evaluation points, rerun CV once with
-`iters=5000` — provided at least 3 hours remain before 13:00.  
-Otherwise keep the result as is.
+Mean AP by eval point: 500→0.391, 1000→0.392, 1500→0.415, 2000→0.396, **2500→0.431**, 3000→0.425.
+
+**Exception rule check:** chosen_iter=2500 ≠ last_eval=3000 → rule does not apply.
+No rerun. AP dipped at iter 3000 (−0.006), confirming 2500 is correct.
 
 Final model = **last** checkpoint of `train_final.py` (not the checkpoint at chosen iter).
 
