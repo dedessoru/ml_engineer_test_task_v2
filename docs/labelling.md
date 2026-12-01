@@ -33,9 +33,28 @@ Cleanup applied by the data loader (not in the labels):
 **64 near-duplicates remain in A–D** (IoU ≥ 0.9 pairs): A:7, B:4, C:7, D:46. These were
 found during ADD dedup analysis, after training had completed. The training loader's exact-
 string dedup does not catch near-duplicates. This is a known data-quality limitation.
-Near-duplicates inflate TP counts slightly (a predicted box can match either copy).
+Effect on CV metrics goes both ways: an unmatched duplicate GT counts as a missed vehicle (lower DR), while a second predicted box on the same vehicle can match the second copy (one FP becomes a TP). About 2% of A-D boxes are affected.
 
 Labels: `data/labels/train_{A,B,C,D}/`
+
+---
+
+## Rule 2 edit counts for A-D
+
+Comparison of the auto labels imported into CVAT (`data/cvat/*_cvat*.zip`) with the reviewed
+labels (`data/labels/train_*`), script `scripts/data/label_edits_AD.py`, result
+`analysis/label_edits_AD/summary.md`. Greedy IoU matching: >= 0.7 unchanged, 0.3-0.7 adjusted.
+Imported conf (confirmed by the author): A 0.05, B-D 0.15 (on D a lower conf boxed groups of
+cyclists as one object and added many artefacts, so it was set back to 0.15). These are also the
+variants that need the fewest edits.
+
+| Clip | Auto | Reviewed | Unchanged | Adjusted | Removed | Added |
+|---|---|---|---|---|---|---|
+| A | 671 | 749 | 621 | 2 | 48 | 126 |
+| B | 222 | 353 | 222 | 0 | 0 | 131 |
+| C | 431 | 429 | 415 | 1 | 15 | 13 |
+| D | 1 071 | 1 761 | 958 | 9 | 104 | 794 |
+| **all** | **2 395** | **3 292** | **2 216** | **12** | **167** | **1 064** |
 
 ---
 
@@ -47,12 +66,12 @@ resolution):
 | Step | Description | Δ boxes |
 |------|-------------|---------|
 | Remove FP | YOLO fired on road markings, signs, trees | −486 |
-| Add FN | 0 missed true vehicles added | +0 |
+| Add FN | 2 missed vehicles added (frame 1, reviewed zone y >= 100) | +2 |
 | **Post-review total** | | **6 459** |
 | Dedup (IoU ≥ 0.9) | YOLO detected same vehicle twice under two COCO classes | **−353** |
 | **Final GT (ADD_reviewed_dedup)** | | **6 106** |
 
-Average FPs removed per frame: 9.0. Average FNs added: 0.
+In the reviewed zone (y >= 100 px), compared after dedup: 479 false positives removed (8.9 per frame), 2 vehicles added (`analysis/label_edits_ADD_dedup/summary.md`).
 
 ### Root cause of 353 duplicates
 
@@ -96,10 +115,11 @@ are coupled to the eval script invocation).
 An attempt was made to propagate 1 fps hand labels for clip C to 5 fps by computing a
 homography between consecutive frames and transforming bounding box corners.
 
-Result: approximately 60% of propagated boxes were visually unconfirmed when inspected
-against the actual 5 fps frames (boxes drifted onto empty road between cuts). The clip
-contains a camera cut that invalidates the homography assumption. The 5 fps labels were
-discarded; clip C remains at 1 fps.
+Result: 2,038 of 3,385 propagated boxes (60%) were not confirmed by the detector, and
+overlays showed boxes drifting onto empty road: between 1 fps keyframes a vehicle moves
+several of its own lengths, so camera-motion compensation alone cannot place it. There is
+no camera cut; the camera rises smoothly. The 5 fps labels were discarded; clip C remains
+at 1 fps.
 
 Code: `scripts/experiments/densify_C.py` (stub with the approach; the dense labels are
 in `data/dense/C/` locally but are not committed and are excluded from training by the

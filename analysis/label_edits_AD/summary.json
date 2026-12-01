@@ -1,0 +1,118 @@
+{
+  "all_variants": {
+    "A/train_A_cvat.zip": {
+      "frames": 20,
+      "auto": 671,
+      "final": 749,
+      "unchanged": 621,
+      "adjusted": 2,
+      "removed": 48,
+      "added": 126
+    },
+    "A/train_A_cvat_conf015.zip": {
+      "frames": 20,
+      "auto": 472,
+      "final": 749,
+      "unchanged": 467,
+      "adjusted": 1,
+      "removed": 4,
+      "added": 281
+    },
+    "A/train_A_cvat_conf025.zip": {
+      "frames": 20,
+      "auto": 384,
+      "final": 749,
+      "unchanged": 384,
+      "adjusted": 0,
+      "removed": 0,
+      "added": 365
+    },
+    "B/train_B_cvat_conf005.zip": {
+      "frames": 32,
+      "auto": 428,
+      "final": 353,
+      "unchanged": 246,
+      "adjusted": 21,
+      "removed": 161,
+      "added": 86
+    },
+    "B/train_B_cvat_conf015.zip": {
+      "frames": 32,
+      "auto": 222,
+      "final": 353,
+      "unchanged": 222,
+      "adjusted": 0,
+      "removed": 0,
+      "added": 131
+    },
+    "B/train_B_cvat_conf025.zip": {
+      "frames": 32,
+      "auto": 167,
+      "final": 353,
+      "unchanged": 167,
+      "adjusted": 0,
+      "removed": 0,
+      "added": 186
+    },
+    "C/train_C_cvat_conf005.zip": {
+      "frames": 17,
+      "auto": 505,
+      "final": 429,
+      "unchanged": 420,
+      "adjusted": 6,
+      "removed": 79,
+      "added": 3
+    },
+    "C/train_C_cvat_conf015.zip": {
+      "frames": 17,
+      "auto": 431,
+      "final": 429,
+      "unchanged": 415,
+      "adjusted": 1,
+      "removed": 15,
+      "added": 13
+    },
+    "C/train_C_cvat_conf025.zip": {
+      "frames": 17,
+      "auto": 398,
+      "final": 429,
+      "unchanged": 392,
+      "adjusted": 1,
+      "removed": 5,
+      "added": 36
+    },
+    "D/train_D_cvat_conf005.zip": {
+      "frames": 25,
+      "auto": 2065,
+      "final": 1761,
+      "unchanged": 991,
+      "adjusted": 218,
+      "removed": 856,
+      "added": 552
+    },
+    "D/train_D_cvat_conf015.zip": {
+      "frames": 25,
+      "auto": 1071,
+      "final": 1761,
+      "unchanged": 958,
+      "adjusted": 9,
+      "removed": 104,
+      "added": 794
+    },
+    "D/train_D_cvat_conf025.zip": {
+      "frames": 25,
+      "auto": 693,
+      "final": 1761,
+      "unchanged": 636,
+      "adjusted": 6,
+      "removed": 51,
+      "added": 1119
+    }
+  },
+  "most_likely_start": {
+    "A": "train_A_cvat.zip",
+    "B": "train_B_cvat_conf015.zip",
+    "C": "train_C_cvat_conf015.zip",
+    "D": "train_D_cvat_conf015.zip"
+  }
+}

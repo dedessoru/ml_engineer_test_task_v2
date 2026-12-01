@@ -1,5 +1,8 @@
 *.pt filter=lfs diff=lfs merge=lfs -text
+runs/final/model.pt -filter -diff -merge -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 data/cvat/*.zip filter=lfs diff=lfs merge=lfs -text
 data/images/**/*.png filter=lfs diff=lfs merge=lfs -text
 data/predictions/**/*.png filter=lfs diff=lfs merge=lfs -text
+deliverables/overlay_ADD.mp4 -filter -diff -merge -text
+deliverables/overlay_eval_city.mp4 -filter -diff -merge -text

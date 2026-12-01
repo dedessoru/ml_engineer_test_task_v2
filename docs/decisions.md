@@ -99,12 +99,13 @@ No parameter was changed after seeing eval results.
 
 ## Notes on CV interruption
 
-CV was interrupted by a power outage during one fold. The fold was rerun from the last
-checkpoint with identical settings. No hyperparameters were changed; the final cv_summary.json
-reflects the completed run.
+During fold D a power outage paused training for about 3.5 minutes (between iterations
+1,100 and 1,150; visible as a jump in time_s in runs/cv/fold_D/log.jsonl, ~09:37). Training
+continued in the same process. Nothing was restarted and no setting was changed.
 
-## Note on planned v2 rerun
+## No retraining after the eval run
 
-A second CV run ("v2") was planned to verify the iteration choice but was cancelled before
-it started. The current model (trained at iter=2500) and the single eval run are final.
-No v2 artifacts exist in the repository.
+After the eval run I considered retraining with the 64 near-duplicates in A-D removed. I did
+not do it: the eval results had already been seen, so any retraining would no longer be a
+clean test, and the effect is about 2% of the training boxes. The current model (2,500
+iterations) and the single eval run are final.

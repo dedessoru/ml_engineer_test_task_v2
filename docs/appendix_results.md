@@ -145,8 +145,8 @@ DR column: centre-rule / IoU≥0.5. FA/min: real time (1 fps clip).
 The model predicts boxes with a median size of 25 px; the eval_city GT vehicles have a
 median size of 261 px (source: `analysis/step2/eval_city_sizes.md`). The largest vehicles
 in training data (clip D at 1920 px) have a p90 side of 68.7 px; the effective maximum
-after 1.5× scale augmentation is ~103 px. The eval_city median (261 px) is 2.5× outside
-the training range.
+after 1.5× scale augmentation is ~103 px. The eval_city median at 1920 px scale (~232 px) is 2.25× outside
+the training maximum (~103 px).
 
 The centre-distance rule finds every GT box because the predicted box, however small, can
 have its centre within 0.5 × max(GT\_w, GT\_h) = 0.5 × ~300 = 150 px. The IoU ≥ 0.5 rule

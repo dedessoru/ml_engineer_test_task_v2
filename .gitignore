@@ -33,3 +33,10 @@ data/predictions/
 runs/cv_smoke/
 runs/cv/fold_*/iter_*.pt
 runs/cv/fold_*/last.pt
+
+# not needed to run or review (kept locally)
+data/predictions/
+model/
+runs/final/pred_*/overlay.mp4
+runs/demo/
+runs/final/eval_ADD_audit/*.png

@@ -4,12 +4,12 @@
 
 | Clip | Pexels URL | Use | Notes |
 |------|-----------|-----|-------|
-| A — highway interchange, top-down | https://www.pexels.com/video/8863867 | Train | Most far-band (200–400 m) training data |
-| B — rural highway, light traffic | https://www.pexels.com/video/3765174 | Train | |
-| C — simple highway, top-down | https://www.pexels.com/video/3769337 | Train | 1 fps only (homography densification failed) |
-| D — urban intersection | https://www.pexels.com/video/3764955 | Train | Dense traffic, most 0–200 m boxes |
-| eval\_city — city highway, top-down | https://www.pexels.com/video/3764953 | Eval | Zero far-band GT (secondary check only) |
-| ADD — forward-looking highway | https://www.pexels.com/video/8572516 | Eval | Main eval clip; 1920×1080, 5 fps, 10.8 s |
+| A — highway interchange, top-down | https://www.pexels.com/video/8968356 | Train | Most far-band (200–400 m) training data |
+| B — rural highway, light traffic | https://www.pexels.com/video/5382494 | Train | |
+| C — simple highway, top-down | https://www.pexels.com/video/8457857 | Train | 1 fps only (homography densification failed) |
+| D — urban intersection | https://www.pexels.com/video/3405804 | Train | Dense traffic, most 0–200 m boxes |
+| eval\_city — city highway, top-down | https://www.pexels.com/video/32179597 | Eval | Zero far-band GT (secondary check only) |
+| ADD — forward-looking highway | https://www.pexels.com/video/drone-footage-of-a-highway-with-traffic-12525572/ | Eval | Main eval clip; 1920×1080, 5 fps, 10.8 s |
 
 ## Directory structure
 

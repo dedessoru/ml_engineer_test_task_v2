@@ -1,288 +1,232 @@
-# Vehicle Detector
+# Детектор транспортних засобів для дрона
 
-Detect vehicles (cars, buses, trucks) at 0–400 m slant range in forward/top-down drone video.
-Single class. Budget ≤ 500 k parameters. Numbers in this file come from files in `runs/`; none
-are hand-crafted. Long tables → `docs/appendix_results.md`.
+Детекція автомобілів, автобусів і вантажівок на похилій дальності 0–400 м у відео з дрона. Один клас `vehicle`, < 500 000 параметрів.
+
+English summary of all numbers: `docs/appendix_results.md`.
+
+---
+
+## Коротко від мене
+
+Найскладнішою частиною виявилася розмітка даних, а не модель. Навіть після підбору conf частину боксів усе одно доводилося правити вручну, і найбільше уваги забирали типові помилки на дрібних машинах, які були майже в кожному відео.
+
+Із неочевидних проблем:
+
+- **Машини на високій швидкості.** На кадрі вони розмазані в шлейф, і розмітник часто не впізнає в ньому машину.
+- **Швидкі машини при 1 fps.** Для детекції частота кадрів не важлива, але для трекера машина за секунду «телепортується» на кілька своїх довжин. Через це на кліпі C трекер рахував майже кожну машину як нову, і перенос розмітки з 1 на 5 fps не спрацював.
+- **Низький conf.** Зі зниженням conf YOLO знаходить значно більше машин: приблизно 90% боксів стоять правильно, решта майже правильно (зсув через тіні). Але трапляються й дивні помилки: група велосипедистів одним суцільним боксом, білборди, будівлі, дорожня розмітка. Чесно, таких артефактів було небагато, і мене приємно вразило, що модель знаходить машину навіть там, де людина з першого погляду її не бачить.
+- **Далекі машини.** Кадри аналізувалися в 1920 px, і машини вдалині перетворювалися на кілька пікселів.
+- **Подвійні бокси через умову завдання.** Увесь транспорт — один клас `vehicle`, а YOLO для однієї машини іноді видавав одразу car і truck (або bus). Після зведення в один клас лишалися два однакові бокси; на ADD їх було 353.
+
+Наступного разу одразу вів би лічильник правок з першого кадру: для A–D його довелося відновлювати постфактум, порівнянням фінальної розмітки з імпортованою авторозміткою.
+
+**Головне з результатів:**
+
+- Детектор на 324 тис. параметрів знаходить 87% машин до 200 м і 54% на 200–400 м (ADD, основний поріг).
+- Головна слабкість — хибні спрацювання: близько 50 на кадр при основному порозі, і 40% із них — другий бокс на тій самій машині.
+- Дальню смугу обмежують дані: 88% дальніх машин у train — з одного кліпу.
 
 ---
 
 ## TL;DR
 
-**Model:** `mobilenetv3_small_050` + FPN-lite + CenterNet, **324 197 params** (budget ≤ 500 k).
-Weights: `runs/final/model.pt` (1.4 MB, SHA-256 prefix `a17440e1`). Frozen 2026-12-01.
+**Модель:** `mobilenetv3_small_050` + FPN-lite + CenterNet, **324 197 параметрів**.
+**Ваги:** `runs/final/model.pt` (1.4 МБ, SHA-256 `a17440e1c745d30ee0afe529a94a247ac4f76fd8ecd22ddc01b2000ae272ca25`) —
+[завантажити з Release](https://github.com/dedessoru/ml_engineer_test_task_v2/releases/download/submission/model.pt)
+**Відео з передбаченнями детектора** (зелені бокси — наш детектор на порозі max\_f1; GT на відео немає, GT і передбачення разом — на кадрах у розділі «Результати»):
+[ADD](https://github.com/dedessoru/ml_engineer_test_task_v2/releases/download/submission/overlay_ADD.mp4) ·
+[eval\_city](https://github.com/dedessoru/ml_engineer_test_task_v2/releases/download/submission/overlay_eval_city.mp4)
+**Інші файли Release:** [config.json](https://github.com/dedessoru/ml_engineer_test_task_v2/releases/download/submission/config.json) ·
+[thresholds.json](https://github.com/dedessoru/ml_engineer_test_task_v2/releases/download/submission/thresholds.json) ·
+[meta.json](https://github.com/dedessoru/ml_engineer_test_task_v2/releases/download/submission/meta.json)
 
-Two pre-committed thresholds: `max_f1 = 0.22` (primary, maximises F1 on pooled CV) and
-`target_fa = 0.64` (secondary, FA ≤ 30/min on pooled CV, achieved 28.7/min).
+Два пороги, обидва вибрані на pooled CV по train-кліпах **до** будь-якого запуску на eval: `max_f1 = 0.22` (основний) і `target_fa = 0.64` (FA ≤ 30/хв на CV).
 
-**Main eval clip (ADD)** — 10.8 s · 5 fps · forward highway · y ≥ 100 px. FA/min is real time
-at 5 fps; clip duration = 0.18 min. FA/min (formula FP×60/N\_frames) = FA/min ÷ 5 for reference.
+**ADD** (основний eval) — 54 кадри, 5 fps, 10.8 с. FA/хв за формулою завдання FP × 60 / N\_кадрів.
 
-| Threshold | Band | GT | DR | Prec | FA/min † | AP (centre) | AP@0.5-IoU |
+| Поріг | Смуга | GT | DR | Prec | FA/хв † | AP (centre) | AP@0.5 IoU |
 |---|---|---|---|---|---|---|---|
-| max\_f1 = 0.22 | 0–200 m | 1 334 | 87% | 38% | 10 594 | 0.765 | 0.554 |
-| max\_f1 = 0.22 | 200–400 m | 2 847 | 54% | 66% | 4 428 | 0.613 | 0.404 |
-| max\_f1 = 0.22 | **all** | **4 181** | **65%** | **50%** | **15 022** | **0.630** | **0.441** |
-| target\_fa = 0.64 | 0–200 m | 1 334 | 21% | 96% | 67 | — | — |
-| target\_fa = 0.64 | 200–400 m | 2 847 | 12% | 100% | 6 | — | — |
-| target\_fa = 0.64 | **all** | **4 181** | **15%** | **98%** | **72** | — | — |
+| max\_f1 = 0.22 | 0–200 м | 1 334 | 87% | 38% | 2 119 | 0.765 | 0.554 |
+| max\_f1 = 0.22 | 200–400 м | 2 847 | 54% | 66% | 886 | 0.613 | 0.404 |
+| max\_f1 = 0.22 | **разом** | **4 181** | **65%** | **50%** | **3 004** | **0.630** | **0.441** |
+| target\_fa = 0.64 | 0–200 м | 1 334 | 21% | 96% | 13 | — | — |
+| target\_fa = 0.64 | 200–400 м | 2 847 | 12% | 100% | 1 | — | — |
+| target\_fa = 0.64 | **разом** | **4 181** | **15%** | **98%** | **14** | — | — |
 
-† FA/min (real time). 443 GT boxes < 6 px ignored. 54 frames · 5 fps · 0.18 min.
+† Формула завдання дорівнює FA за хвилину реального часу лише при 1 fps. ADD знятий з 5 fps, тож у реальному часі це ×5: 15 022/хв для max\_f1 і 72/хв для target\_fa. 443 GT-бокси менші за 6 px не враховуються.
 
-**Secondary eval clip (eval\_city)** — 31 s · 1 fps · top-down highway · 0 far-band GT.
+**eval\_city** (наданий eval-кліп) — 31 кадр, 1 fps, зйомка згори; у смузі 200–400 м немає жодної машини, тому лише 0–200 м.
 
-| Threshold | Band | GT | DR (centre) | DR (IoU≥0.5) | FA/min |
-|---|---|---|---|---|---|
-| max\_f1 = 0.22 | 0–200 m | 93 | 100% | 17% | 2 588 |
-| target\_fa = 0.64 | 0–200 m | 93 | 2% | — | 39 |
-
-Centre DR = 100% because the model fires densely and finds every vehicle centre; IoU DR = 17%
-because predicted boxes (median 25 px at original 2160 px resolution, ~22 px at 1920 px) are ~10×
-smaller than the actual vehicles (median 261 px / ~232 px at 1920 px). See §Results for analysis.
+| Поріг | GT | DR (centre) | DR (IoU ≥ 0.5) | FA/хв |
+|---|---|---|---|---|
+| max\_f1 = 0.22 | 93 | 100% | 17% | 2 588 |
+| target\_fa = 0.64 | 93 | 2% | — | 39 |
 
 ---
 
-## How to run
+## Швидкий старт (2 хвилини, CPU, без git-lfs)
+
+```bash
+git clone https://github.com/dedessoru/ml_engineer_test_task_v2.git
+cd ml_engineer_test_task_v2
+pip install -r requirements.txt
+python3 scripts/train/predict_clip.py --frames demo/ADD_frames --out runs/demo --video --fps 5
+```
+
+Ваги вже в репозиторії (`runs/final/model.pt`, звичайний файл). У `demo/ADD_frames/` — 5 кадрів ADD (JPG). Результат: `runs/demo/labels/` (YOLO + score), `runs/demo/predictions.csv`, `runs/demo/overlay.mp4`. На CPU займає ~10 с.
+
+## Запуск на повному eval-кліпі
 
 ```bash
 pip install -r requirements.txt
 
-# Cross-validation (choose iteration and thresholds)
-python scripts/train/train_cv.py --set iters=3000 eval_every=500 --out runs/cv
+# 1. Завантажити кліп з Pexels і покласти в data/:
+#    ADD:       pexels.com/video/12525572  -> data/ADD.mp4
+#    eval_city: pexels.com/video/32179597  -> data/eval_city.mp4
 
-# Final model (after CV completes)
-python scripts/train/train_final.py
+# 2. Кадри (ADD 5 fps, eval_city 1 fps)
+mkdir -p data/images/eval_ADD_forward_highway
+ffmpeg -i data/ADD.mp4 -vf fps=5 data/images/eval_ADD_forward_highway/frame_%06d.png
 
-# Score saved predictions (run once; writes to eval_access_log.txt)
-python scripts/train/predict_clip.py \
+# 3. Детектор (ваги: runs/final/model.pt або з Release)
+python3 scripts/train/predict_clip.py \
+    --frames data/images/eval_ADD_forward_highway --out runs/pred_ADD_new --video --fps 5
+
+# 4. (опційно) оцінка з нашою розміткою
+python3 scripts/train/evaluate_clip.py --name ADD \
     --frames data/images/eval_ADD_forward_highway \
-    --out runs/final/pred_ADD --video --fps 5
-python scripts/train/evaluate_clip.py \
-    --name ADD --frames data/images/eval_ADD_forward_highway \
-    --gt data/labels/ADD_reviewed \
-    --pred runs/final/pred_ADD/labels \
+    --gt data/labels/ADD_reviewed --pred runs/pred_ADD_new/labels \
     --fps 5 --times data/labels/ADD_frames.csv --ignore-above-y 100
 ```
 
-Frame extraction and label setup: see `data/README.md`.
+Навчання з нуля: `scripts/train/train_cv.py`, потім `scripts/train/train_final.py` (див. `TRAINING.md`). Як зібрати `data/` — `data/README.md`.
 
 ---
 
-## Data and eval-clip choice
+## Дані
 
-Five Pexels clips were available (see `data/README.md` for URLs). The original eval clip
-(`eval_city`) has zero 200–400 m boxes — useless for the far band (task rule 4). A sixth
-forward-looking highway clip (ADD, 1920×1080, 10.8 s, 5 fps) was added before training
-based on `data/prepared/band_stats_train.csv`: the original clips had 643/729 (88%) far-band
-boxes in a single top-down clip (A). ADD was reviewed before CV started. eval\_city is kept
-as a secondary near-band sanity check.
+| Кліп | Pexels | Роль | Примітка |
+|---|---|---|---|
+| A — highway interchange | 8968356 | train | 643 з 729 дальніх боксів train (88%) |
+| B — rural highway, light traffic | 5382494 | train | |
+| C — simple highway, top-down | 8457857 | train | камера піднімається; лише 1 fps |
+| D — urban intersection | 3405804 | train | найбільше ближніх машин (1 747) |
+| eval\_city — city highway, daytime | 32179597 | eval (другий) | зйомка згори з малої висоти, 0 машин у 200–400 м |
+| ADD — forward highway | 12525572 | eval (основний) | 1920×1080, 10.8 с, камера дивиться вздовж траси |
 
----
-
-## Labelling and review
-
-**Clips A–D (1 fps, 94 frames):** auto-labels from YOLO26x, hand-corrected in CVAT.
-Loader cleanup: 2 exact-string duplicates dropped, 5 boxes clipped to frame boundary.
-3 292 raw boxes (A: 749, B: 353, C: 429, D: 1 761); 729 in the 200–400 m band.
-See `docs/labelling.md` for full per-clip breakdown.
-
-**A–D near-duplicates (found after training):** 64 IoU ≥ 0.9 pairs remain in the prepared
-labels (A: 7, B: 4, C: 7, D: 46). The loader drops exact string duplicates but not
-near-duplicates. Training was not rerun. This is a known data-quality limitation that
-slightly inflates TP counts.
-
-**ADD (5 fps, 54 frames):** 9.0 FP/frame removed (auto-detect fired on road markings,
-signs, overpass structure), 0 GT boxes added. After CVAT review: 6 459 boxes.
-
-**ADD duplicate finding:** 353 boxes removed by IoU ≥ 0.9 keep-largest rule. Root cause:
-YOLO26x detected the same vehicle twice under two COCO classes (car+truck: 319, bus+truck:
-39, bus+car: 6). After collapsing to class 0, both boxes survived review. Final GT:
-`data/labels/ADD_reviewed/` (6 106 boxes). Same rule applied to auto predictions.
-
-**Overpass exclusion:** Region y < 100 px (original 1920×1080) excluded from GT and
-predictions in ADD evaluation (`--ignore-above-y 100`). Lower bridge edge ≈ 90 px + 10 px
-margin. Evidence: `analysis/add_bridge_check/`.
-
-**Negative result — densifying clip C:** Homography-based propagation of 1 fps labels to
-5 fps failed: ~60% of propagated boxes drifted onto empty road between a camera cut. Clip C
-stays at 1 fps. Code: `scripts/experiments/densify_C.py`.
+**Чому доданий ADD (правило 4).** У наданому eval-кліпі всі машини на відстані приблизно 10–20 м, у смузі 200–400 м немає жодного боксу. Тому я додав шостий кліп ADD, де камера дивиться вздовж траси і є обидві смуги. Вибір зроблено до навчання за статистикою авторозмітки ADD, без жодної моделі: 1 244 / 1 847 / 479 боксів у смугах 0–200 / 200–400 / >400 м (цей розрахунок робився на іншому компʼютері і в репозиторій не потрапив). Перевірена розмітка дає 1 334 / 2 847 / 872, і це відтворюється з `data/labels/ADD_reviewed/`. Розмітку ADD перевірено й очищено до запуску на ньому моделі. eval\_city залишено як другий eval для ближньої смуги.
 
 ---
 
-## Distance model
+## Розмітка
 
-```
-D = f_px × 2.85 m / sqrt(w × h)
-```
+**Авторозмітка.** YOLO26x з вагами COCO (`yolo26x.pt`, без аеро-датасетів), класи car/bus/truck зведені в `vehicle`. При 640 px модель пропускала багато дрібних машин, тому A–D розмічено з imgsz ≈ 1280, ADD — з 1920.
 
-`f_px = (1920/2) / tan(84°/2) = 909 px` from HFOV 84° and target\_width = 1920.
-`2.85 m = sqrt(4.5 m × 1.8 m)` — orientation-independent vehicle dimension.
-Output is **slant range** (not ground distance). Bands: 0–200 m (near) and 200–400 m (far).
+**A–D** (1 fps, 94 кадри, 3 292 бокси: A 749, B 353, C 429, D 1 761; у смузі 200–400 м — 729). Повністю перевірено і виправлено вручну в CVAT. Порівняння з імпортованою авторозміткою (`analysis/label_edits_AD/summary.md`): з 3 292 фінальних боксів 2 216 лишилися без змін, 12 виправлено, 167 хибних видалено, **1 064 додано вручну** (32%: переважно дрібні машини, яких YOLO26x не бачив на 1 280 px). У CVAT імпортувалася авторозмітка з conf 0.05 для A і 0.15 для B–D. На D, як і на A, багато дрібних об'єктів, але там зниження conf дало зворотний ефект: модель почала обводити групи велосипедистів одним боксом і видавати забагато артефактів, тому для D я повернув поріг 0.15. Порівняння з іншими порогами — у тому ж файлі. Під час завантаження видалено 2 точні дублікати і обрізано 5 боксів, що виходили за кадр. Машини, менші за ~6 px, свідомо не розмічалися: у такому розмірі їх неможливо відрізнити від світлофорів і відблисків.
 
-Boxes with geometric-mean side < 6 px are ignored in both GT and metrics (~500 m slant range).
-These objects are not labelled deliberately; the detector suppresses them during training.
+**ADD** (5 fps, 54 кадри). Під час ревʼю в перевіреній зоні видалено 479 хибних боксів (8.9 на кадр: знаки, розмітка, елементи мосту) і додано лише 2: авторозмітка знайшла майже всі машини (`analysis/label_edits_ADD_dedup/summary.md`). Окремо знайдено і видалено 353 дублікати: YOLO26x бачив одну машину одночасно як car і truck (319), bus і truck (39), bus і car (6), і після зведення в один клас залишалися два однакові бокси. Правило: IoU ≥ 0.9, лишається більший бокс. Підсумок: 6 106 GT-боксів (`data/labels/ADD_reviewed/`, уже після дедуплікації). Зона за мостом (y < 100 px) не перевірялася і виключена з оцінки для GT і передбачень (`analysis/add_bridge_check/`). Ланцюжок: 6 106 → 5 496 нижче мосту (y ≥ 100) → 4 181 у смугах 0–400 м (ще 443 бокси менші за 6 px і 872 далі 400 м не враховуються).
 
-**Limitation:** 88% of far-band training boxes (643/729) come from a single top-down clip
-(A). When A is held out in fold A, only 86 far-band training boxes remain (B: 64, C: 8,
-D: 14 = 86). The far-band result in fold A reflects this near-zero training coverage.
+**Негативний результат: ущільнення кліпу C.** Пробував перенести ручну розмітку C з 1 fps на 5 fps через гомографію між кадрами з перевіркою детектором. Не спрацювало: 2 038 з 3 385 перенесених боксів (60%) детектор не підтвердив, бокси зʼїжджали на порожню дорогу, бо за секунду машина проїжджає кілька власних довжин. Не використовується; код у `scripts/experiments/`.
+
+**Знайдено після навчання.** У розмітці A–D залишилося 64 майже-дублікати (IoU ≥ 0.9: A 7, B 4, C 7, D 46); завантажувач прибирав лише точні копії. Ефект: трохи занижений DR на CV (непокритий дубль рахується як пропуск). Навчання не перезапускав. Деталі — `docs/labelling.md`.
 
 ---
 
-## Model
+## Навчання
 
-`mobilenetv3_small_050` ImageNet backbone (classifier removed) → 4-level FPN-lite
-(strides 4/8/16/32) → three CenterNet heads (heatmap, log w/h, offset), stride 4.
-Neck and heads use depthwise-separable convolutions, 64 channels.
+**Модель.** `mobilenetv3_small_050` з вагами ImageNet, без класифікатора → FPN-lite (страйди 4/8/16/32 зводяться до 4) → три голови CenterNet: heatmap центрів, log(w, h), зсув центру. Шия і голови на depthwise-separable згортках, 64 канали.
 
-| Component | Params |
+| Компонент | Параметри |
 |---|---|
-| Backbone (MobileNetV3-small-0.5) | 272 288 |
+| Backbone | 272 288 |
 | Neck (FPN-lite) | 36 800 |
-| Heads (heatmap + w/h + offset) | 15 109 |
-| **Total** | **324 197** |
+| Heads | 15 109 |
+| **Разом** | **324 197** |
 
-**What was cut to meet the 500 k budget:** full MobileNetV3-small is 1.59 M params (classifier
-included). The 0.5 width multiplier halves channel counts; depthwise-separable convolutions
-in neck and heads halve FLOPs; the classifier is removed. Script enforces the budget and
-crashes if params ≥ 500 k.
+Щоб укластися в бюджет: множник ширини 0.5 і прибраний класифікатор (з ним `mobilenetv3_small_050` має 1.59 M параметрів), легка шия і голови. Скрипт падає, якщо параметрів ≥ 500 000.
 
----
+**Дані для навчання.** Усі кадри зведені до ширини 1920 (як ADD). Кропи 512 px, масштаб 0.6–1.5, віддзеркалення, колір, розмиття, шум, copy-paste машин; ~50% кропів центровані на машині зі смуги 200–400 м, бо таких машин мало. Бокси < 6 px маскуються в loss (не вчаться ні як машина, ні як фон). AdamW, lr 2e-3, cosine, batch 16 (`runs/final/config.json`).
 
-## Validation protocol
+**Валідація (правило 1).** Leave-one-video-out на A–D: 4 фолди, у кожному модель вчиться на трьох кліпах і перевіряється на четвертому. 3 000 ітерацій, оцінка кожні 500. Число ітерацій — найраніша точка в межах 1% від найкращого середнього AP (0–400 м): 2 500 (0.431; на 3 000 — 0.425). Пороги вибрані на обʼєднаних передбаченнях усіх фолдів. Фінальна модель навчена один раз на A–D, береться **останній** чекпоінт. Усі рішення зафіксовані в `docs/decisions.md` до першого запуску на eval; запуски на eval записано в `runs/final/eval_access_log.txt`.
 
-Leave-one-video-out CV on A–D (4 folds, 3 000 iters, `eval_every=500`). Rule 1 compliance:
-eval clips were not read during CV. The model never saw ADD or eval\_city during training.
+**Фолд A.** Коли кліп A відкладено, для навчання лишається лише 86 дальніх боксів (B 64, C 8, D 14). Попри це AP дальньої смуги у фолді A = 0.545, найкращий серед фолдів (B 0.384, C 0.065, D 0.002; `runs/cv/cv_summary.json`). Тобто дальня смуга переноситься на незнайому сцену, але даних для неї замало.
 
-**CV was interrupted by a power outage during one fold.** The fold was rerun from the last
-checkpoint with identical settings. cv\_summary.json reflects the completed run.
-
-**Iteration choice:** earliest iter within 1% of best mean fold AP(0–400 m). Best = 0.431
-at iter 2500; iter 3000 gives 0.425 (below 0.431 × 0.99 = 0.427). Chosen: **2500**.
-The exception rule (force to last iter if chosen = last) does not apply. No rerun needed.
-
-**Thresholds** chosen on pooled CV validation (before any eval clip was scored):
-
-| Key | Value | Pooled val FA/min |
-|---|---|---|
-| `max_f1` (primary) | 0.22 | 2 232 |
-| `target_fa` (secondary) | 0.64 | 28.7 (target ≤ 30, met) |
-
-**Planned v2 rerun was cancelled.** The current model is final.
-
-Full CV tables: `docs/appendix_results.md`. Decisions log: `docs/decisions.md`.
-Curves: `runs/cv/curves.png`. Access log: `runs/final/eval_access_log.txt`.
+**Відключення світла.** Під час фолду D навчання зупинилося приблизно на 3.5 хв (між ітераціями 1 100 і 1 150, видно в `runs/cv/fold_D/log.jsonl`) і продовжилося в тому самому процесі. Нічого не перезапускалося, налаштування не змінювалися.
 
 ---
 
-## Results and error analysis
+## Налаштування оцінки
 
-### False positives — contact sheets and categories
+**Дистанція.** D = f\_px × 2.85 м / √(w × h), де f\_px = (1920 / 2) / tan(84° / 2) ≈ 1066 px, 2.85 м = √(4.5 × 1.8) — розмір машини, що не залежить від її орієнтації. Це похила дальність до камери, а не відстань по землі. Допущення: HFOV 84°, кадр зведено до ширини 1920. GT відноситься до смуги за своїм розміром, передбачення — за своїм.
 
-60 random FP crops from ADD and 40 from CV folds B and D at max\_f1 = 0.22:
-`analysis/step2/fp_contact_ADD.png`, `analysis/step2/fp_contact_cv_BD.png`.
+**Збіг.** Жадібно за спаданням score: передбачення збігається з GT, якщо центр ближчий за 0.5 × більшої сторони GT. Для порівняння наведено IoU ≥ 0.5. Об'єкти < 6 px ігноруються.
 
-ADD FP breakdown (heuristic classification):
+**FA.** Основна колонка — формула завдання FP × 60 / N\_кадрів; реальний час — у примітках.
 
-| Category | Count | % |
+**TTFD.** GT-бокси звʼязуються в треки між кадрами; TTFD — час від першої появи машини до першого кадру, де її знайдено. Розбиття «тільки машини, що з'являються після першого кадру» додано **після** eval-прогону, бо медіана по всіх треках (0.0 с) визначалася машинами, видимими з першого кадру. Модель і пороги при цьому не змінювались.
+
+---
+
+## Результати
+
+Усі числа — з `runs/final/eval_*/` і `analysis/step2/`. Повні таблиці — `docs/appendix_results.md`.
+
+| ADD, кадр 27 | eval\_city, кадр 16 |
+|---|---|
+| ![ADD frame 27](docs/images/overlay_ADD_frame027.jpg) | <img src="docs/images/overlay_city_frame016.jpg" width="260" alt="eval_city frame 16"> |
+
+*GT — зелений, передбачення — червоний, поріг max\_f1 = 0.22.*
+
+**Хибні спрацювання на ADD** (max\_f1; евристика скрипту за розміром і положенням; скрипт аналізу нарахував 2 544 FP, метрики — 2 704):
+
+| Категорія | К-сть | % |
 |---|---|---|
-| Second box on same vehicle | 1 029 | 40% |
-| Unlabelled small vehicle (< 18 px) | 915 | 36% |
-| Background (signs, markings, bridge) | 578 | 23% |
-| Parked / off-road | 22 | 1% |
+| Другий бокс на тій самій машині | 1 029 | 40% |
+| Дрібне несопоставлене спрацювання < 18 px (машина або фон, вручну не перевірено) | 915 | 36% |
+| Фон (знаки, розмітка, міст) | 578 | 23% |
+| Припарковані / поза дорогою | 22 | 1% |
 
-The dominant category is second-box: the heatmap detector fires two overlapping peaks on a
-large vehicle. One matches the GT box; the other is FP by the greedy matching rule. The
-unlabelled-small category shows detections near the 6 px threshold — intentionally not
-labelled, so they appear as FP. Standard NMS would eliminate most second-box FPs.
+Приклади: `analysis/step2/fp_contact_ADD.png`, `analysis/step2/fp_contact_cv_BD.png`.
 
-CV fold B/D: `docs/appendix_results.md` §CV tables and `analysis/step2/fp_summary.md`.
-Note: CV classification is unreliable for those clips (4K frames vs 1920 px label normalization).
+**FA трьома способами:**
 
-### False-alarm reporting
-
-Three representations (see `analysis/step2/fa_three_ways.json` and appendix):
-
-| Clip | Threshold | FP | FA/frame | FA/min (real time) | FA/min (formula FP×60/N) |
+| Кліп | Поріг | FP | FP/кадр | **FA/хв (FP×60/N)** | FA/хв (реальний час) |
 |---|---|---|---|---|---|
-| ADD | max\_f1 | 2 704 | 50.1 | 15 022 | 3 004 |
-| ADD | target\_fa | 13 | 0.24 | 72 | 14 |
-| eval\_city | max\_f1 | 1 721 | 55.5 | 3 331 | 3 331 |
-| eval\_city | target\_fa | 20 | 0.65 | 39 | 39 |
+| ADD | max\_f1 | 2 704 | 50.1 | **3 004** | 15 022 |
+| ADD | target\_fa | 13 | 0.24 | **14** | 72 |
+| eval\_city (0–200 м) | max\_f1 | 1 337 | 43.1 | **2 588** | 2 588 |
+| eval\_city (0–200 м) | target\_fa | 20 | 0.6 | **39** | 39 |
 
-ADD has 5 fps so FA/min (real time) = 5 × FA/min (formula). All headline tables use real time.
+**eval\_city: DR 100% за центром, але 17% за IoU.** Медіанний GT-бокс ≈ 232 px (при ширині 1920), а найбільші машини в навчанні — близько 103 px (p90 кліпу D 68.7 px × масштаб 1.5). Тобто машини в 2.25 раза більші за будь-що в навчанні. Модель знаходить їхні центри, але ставить бокс близько 22 px. Правило центру для таких великих боксів дуже мʼяке (допуск ≈ 150 px), тому чесна цифра для цього кліпу — IoU. Деталі: `analysis/step2/eval_city_sizes.md`.
 
-### eval\_city: why centre rule finds all, IoU fails
+**TTFD (ADD, max\_f1):**
 
-eval\_city GT vehicles have a median size of 261 px at original resolution (2160 px wide),
-equivalent to ~232 px at the 1920 px target width. The model's training distribution has a
-p90 vehicle size of 68.7 px for the largest clip (D at 1920 px); with 1.5× scale augmentation
-the effective maximum is ~103 px. The eval\_city median (232 px) is **2.25× the training max**.
-The model predicts small boxes (~22 px at 1920 px) near the vehicle centre activation. The
-centre-distance rule (0.5 × max(GT\_w, GT\_h) ≈ 150 px tolerance) finds all 93 GT boxes; IoU
-≥ 0.5 requires a 50% area overlap and finds only 17%.
-
-Both metrics are reported; IoU@0.5 is the honest size-accuracy metric for this clip.
-Full analysis: `analysis/step2/eval_city_sizes.md`.
-
-### TTFD (time to first detection)
-
-ADD, max\_f1 = 0.22, source: `runs/final/eval_ADD/metrics.json` and
-`analysis/step2/ttfd_after_frame1.md`.
-
-| Split | Band | Tracks | Detected | Never | Median TTFD | Mean TTFD |
+| Треки | Смуга | Треків | Знайдено | Не знайдено | Медіана, с | Середнє, с |
 |---|---|---|---|---|---|---|
-| All tracks | 0–200 m | 69 | 55 | 14 | 0.0 s | 0.17 s |
-| All tracks | 200–400 m | 168 | 84 | 84 | 0.0 s | 0.35 s |
-| Starting after frame 1 | 0–200 m | 42 | 28 | 14 | 0.0 s | 0.31 s |
-| Starting after frame 1 | 200–400 m | 127 | 47 | 80 | 0.20 s | 0.44 s |
+| усі | 0–200 м | 69 | 55 | 14 | 0.0 | 0.17 |
+| усі | 200–400 м | 168 | 84 | 84 | 0.0 | 0.35 |
+| поява після 1-го кадру | 0–200 м | 42 | 28 | 14 | 0.0 | 0.31 |
+| поява після 1-го кадру | 200–400 м | 127 | 47 | 80 | 0.20 | 0.44 |
 
-The "starting after frame 1" split isolates vehicles entering the scene during the clip. The
-median 0 s for the near band means the first predicted box appears on the same frame as the
-first GT box in that track. The far band shows a 0.20 s median latency for new vehicles.
-This split was computed post-hoc from saved predictions; no model or threshold was changed.
-
-### Recall vs FA/frame curve
-
-`analysis/step2/pr_curve.png` — ADD (final model) and CV pooled B+D (fold models on
-held-out clips), with both thresholds marked.
+Крива recall — FA з обома порогами: `analysis/step2/pr_curve.png`.
 
 ---
 
-## Limitations
+## Що далі
 
-- **Far-band data concentrated in one clip (A).** 88% of 200–400 m training boxes are
-  top-down from clip A. The far-band CV result for fold A (held-out) uses only 86 training boxes.
-- **64 near-duplicates in A–D.** Found after training; not removed. Slightly inflate TP counts.
-- **ADD is 10.8 s (0.18 min).** FA/min rests on 54 frames at 5 fps. A single extra detection
-  adds 5.6 FA/min — the numbers are extremely clip-length-sensitive.
-- **Unreviewed region in ADD (y < 100 px).** Vehicles above the overpass are excluded from
-  evaluation but may generate predictions above that line.
-- **eval\_city vehicles are outside the training size range** (~2.25× the training maximum).
-  The model correctly finds their centres but cannot estimate box extents accurately.
+**Обмеження.**
+- 88% дальніх боксів train — з одного кліпу (A), знятого згори.
+- ADD триває лише 10.8 с: одне зайве спрацювання змінює FA на 1.1/хв за формулою (5.6/хв у реальному часі).
+- eval\_city поза діапазоном розмірів, на якому вчилася модель.
+- 64 майже-дублікати в розмітці A–D (див. «Розмітка»).
+- Зона за мостом на ADD не перевірена і не оцінюється.
 
----
-
-## Next steps
-
-- Heavier scale augmentation (1.5× → 3×) to cover the eval\_city vehicle size range.
-- Per-vehicle NMS to remove second-box FPs (would reduce ADD FA by ~40% at max\_f1).
-- Knowledge distillation from YOLO26x on unlabelled drone footage.
-- 5 fps pseudo-labels for train clips A, B, D using the frozen model.
-- Longer eval clip (ADD is too short for stable FA/min estimates).
+**Що не робив і чому.**
+- **NMS для довгих машин.** Імовірно прибрав би більшість «других боксів», але ефект не перевірено. Додавати його після eval-прогону — це вже налаштування під eval.
+- **Ширша аугментація масштабу.** Потреба видна лише на eval\_city; змінювати навчання після того, як я бачив eval, — підгонка. Лишаю на наступну ітерацію.
+- **Дистиляція з YOLO26x і псевдорозмітка train-кліпів на 5 fps** — найімовірніше найбільший приріст, але не вкладалося в бюджет часу.
+- **Перезапуск з виправленими майже-дублікатами** — скасовано: ефект ~3% боксів, а eval уже було запущено.
 
 ---
 
-## Time spent and notes
-
-Approximately **8 hours** total. CV took ~1.5 h on Apple M-series (MPS). Labelling ADD
-(5 fps × 54 frames) took ~2 h including duplicate investigation. CV was interrupted by a
-power outage during fold C; rerun from checkpoint, no settings changed.
-
----
-
-## AI use
-
-Claude (Anthropic Sonnet 4.6) assisted with planning, script authoring
-(`vehdet/` package, `scripts/`), debugging, and documentation. All numeric results come
-directly from the pipeline scripts. All decisions (thresholds, iteration, overpass Y,
-dedup rule) were committed to `docs/decisions.md` before the eval run.
-Codex was used for initial autocomplete on boilerplate sections of the scripts.
+**Час:** близько 8 годин чистої роботи над завданням. Загалом робота розтягнулася на добу через відключення світла і перенос даних з Windows на Mac. **ШІ:** Claude (Opus Plan, Sonnet 4.6 Code) і Codex (скрипти підготовки даних). Розмітку і перевірку в CVAT робив я.
