@@ -1,0 +1,4 @@
+names:
+  0: vehicle
+path: .
+train: train.txt

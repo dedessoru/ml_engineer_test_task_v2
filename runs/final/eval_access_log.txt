@@ -1,0 +1,4 @@
+2026-12-01 10:11:18	predict	data/images/eval_ADD_forward_highway	-> runs/final/pred_ADD
+2026-12-01 10:11:28	predict	data/images/eval_city_highway_daytime	-> runs/final/pred_eval
+2026-12-01 10:11:52	evaluate	ADD	data/hand/ADD_reviewed_dedup/labels/train
+2026-12-01 10:12:02	evaluate	eval_city	data/hand/eval_reviewed/labels/train

@@ -1,0 +1,190 @@
+{
+  "max_f1": {
+    "threshold": 0.22,
+    "centre_rule": {
+      "0-200": {
+        "n_gt": 93,
+        "tp": 93,
+        "fp": 1337,
+        "detection_rate": 1.0,
+        "precision": 0.06503496503496503,
+        "fa_per_min": 2587.7419354838707,
+        "f1": 0.12212738017071569,
+        "noisy": false
+      },
+      "200-400": {
+        "n_gt": 0,
+        "tp": 0,
+        "fp": 384,
+        "detection_rate": NaN,
+        "precision": 0.0,
+        "fa_per_min": 743.2258064516128,
+        "f1": 0.0,
+        "noisy": true
+      },
+      "all(0-400)": {
+        "n_gt": 93,
+        "tp": 93,
+        "fp": 1721,
+        "detection_rate": 1.0,
+        "precision": 0.051267916207276734,
+        "fa_per_min": 3330.9677419354834,
+        "f1": 0.09753539590980598,
+        "noisy": false
+      },
+      "_frames": 31,
+      "_minutes": 0.5166666666666667,
+      "_ignored_gt_small": 0
+    },
+    "iou0.3": {
+      "0-200": {
+        "n_gt": 93,
+        "tp": 16,
+        "fp": 1408,
+        "detection_rate": 0.17204301075268819,
+        "precision": 0.011235955056179775,
+        "fa_per_min": 2725.1612903225805,
+        "f1": 0.02109426499670402,
+        "noisy": false
+      },
+      "200-400": {
+        "n_gt": 0,
+        "tp": 0,
+        "fp": 390,
+        "detection_rate": NaN,
+        "precision": 0.0,
+        "fa_per_min": 754.8387096774193,
+        "f1": 0.0,
+        "noisy": true
+      },
+      "all(0-400)": {
+        "n_gt": 93,
+        "tp": 16,
+        "fp": 1798,
+        "detection_rate": 0.17204301075268819,
+        "precision": 0.008820286659316428,
+        "fa_per_min": 3479.9999999999995,
+        "f1": 0.016780283167278448,
+        "noisy": false
+      },
+      "_frames": 31,
+      "_minutes": 0.5166666666666667,
+      "_ignored_gt_small": 0
+    },
+    "ttfd": {
+      "0-200": {
+        "tracks": 12,
+        "detected": 12,
+        "never": 0,
+        "median_s": 0.0,
+        "mean_s": 0.0
+      },
+      "200-400": {
+        "tracks": 0,
+        "detected": 0,
+        "never": 0,
+        "median_s": NaN,
+        "mean_s": NaN
+      }
+    }
+  },
+  "target_fa": {
+    "threshold": 0.64,
+    "centre_rule": {
+      "0-200": {
+        "n_gt": 93,
+        "tp": 2,
+        "fp": 20,
+        "detection_rate": 0.021505376344086023,
+        "precision": 0.09090909090909091,
+        "fa_per_min": 38.70967741935483,
+        "f1": 0.03478260869565217,
+        "noisy": false
+      },
+      "200-400": {
+        "n_gt": 0,
+        "tp": 0,
+        "fp": 4,
+        "detection_rate": NaN,
+        "precision": 0.0,
+        "fa_per_min": 7.741935483870967,
+        "f1": 0.0,
+        "noisy": true
+      },
+      "all(0-400)": {
+        "n_gt": 93,
+        "tp": 2,
+        "fp": 24,
+        "detection_rate": 0.021505376344086023,
+        "precision": 0.07692307692307693,
+        "fa_per_min": 46.4516129032258,
+        "f1": 0.03361344537815126,
+        "noisy": false
+      },
+      "_frames": 31,
+      "_minutes": 0.5166666666666667,
+      "_ignored_gt_small": 0
+    },
+    "iou0.3": {
+      "0-200": {
+        "n_gt": 93,
+        "tp": 0,
+        "fp": 22,
+        "detection_rate": 0.0,
+        "precision": 0.0,
+        "fa_per_min": 42.58064516129032,
+        "f1": 0.0,
+        "noisy": false
+      },
+      "200-400": {
+        "n_gt": 0,
+        "tp": 0,
+        "fp": 4,
+        "detection_rate": NaN,
+        "precision": 0.0,
+        "fa_per_min": 7.741935483870967,
+        "f1": 0.0,
+        "noisy": true
+      },
+      "all(0-400)": {
+        "n_gt": 93,
+        "tp": 0,
+        "fp": 26,
+        "detection_rate": 0.0,
+        "precision": 0.0,
+        "fa_per_min": 50.32258064516129,
+        "f1": 0.0,
+        "noisy": false
+      },
+      "_frames": 31,
+      "_minutes": 0.5166666666666667,
+      "_ignored_gt_small": 0
+    },
+    "ttfd": {
+      "0-200": {
+        "tracks": 12,
+        "detected": 2,
+        "never": 10,
+        "median_s": 0.5,
+        "mean_s": 0.5
+      },
+      "200-400": {
+        "tracks": 0,
+        "detected": 0,
+        "never": 0,
+        "median_s": NaN,
+        "mean_s": NaN
+      }
+    }
+  },
+  "ap_centre": {
+    "0-200": 0.18687881613541432,
+    "200-400": NaN,
+    "all(0-400)": 0.1599493362631548
+  },
+  "ap_iou0.5": {
+    "0-200": 0.0005830100785604388,
+    "200-400": NaN,
+    "all(0-400)": 0.00045901327767559376
+  }
+}

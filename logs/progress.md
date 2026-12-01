@@ -26,3 +26,11 @@
 | 09:48 | Stage C: exception rule not triggered (chosen=2500 ≠ last=3000, AP dipped at 3000) |
 | 09:49 | Stage C: decision.md filled with thresholds; committed |
 | 09:49 | Stage C: added --ignore-above-y to evaluate_clip.py |
+| 10:11 | Stage D: train_final.py done — model.pt 1.4MB, iters=2500, git_commit=8c5a0c4 |
+| 10:11 | Stage D: committed runs/final/{config,meta,thresholds,model}.pt; tagged pre-eval-freeze (a1ec352) |
+| 10:12 | Stage E: unzipped eval.zip → data/hand/eval_reviewed/ |
+| 10:12 | Stage E: started predict_clip.py on ADD (fps=5) and eval_city (fps=1); bg task bbly2mbaa |
+| 10:18 | Stage E: predict done — ADD 25510 boxes, eval_city 13558 boxes (threshold=0.05) |
+| 10:18 | Stage E: evaluate_clip.py on ADD (--ignore-above-y 100, --times frames.csv) |
+| 10:18 | Stage E: evaluate_clip.py on eval_city (--fps 1) |
+| 10:19 | Stage E: 5 overlay PNGs + H.264 video copied to deliverables/ per clip |
