@@ -1,0 +1,10 @@
+{
+  "max_f1": 0.22,
+  "target_fa": 0.64,
+  "chosen_on": "pooled leave-one-video-out validation predictions of train clips",
+  "target_fa_per_min": 30.0,
+  "target_fa_met": true,
+  "match_rule": "center",
+  "center_frac": 0.5,
+  "min_box_px": 6.0
+}

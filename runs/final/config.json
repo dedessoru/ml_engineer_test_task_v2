@@ -1,0 +1,75 @@
+{
+  "data_root": "data/prepared",
+  "forbidden_clip_patterns": [
+    "eval",
+    "add"
+  ],
+  "target_width": 1920,
+  "train_fps": 1.0,
+  "drop_exact_duplicates": true,
+  "clip_boxes_to_image": true,
+  "hfov_deg": 84.0,
+  "l_real_m": 2.85,
+  "bands": [
+    [
+      0.0,
+      200.0
+    ],
+    [
+      200.0,
+      400.0
+    ]
+  ],
+  "band_names": [
+    "0-200",
+    "200-400"
+  ],
+  "min_box_px": 6.0,
+  "crop": 512,
+  "scale_range": [
+    0.6,
+    1.5
+  ],
+  "p_center_far": 0.5,
+  "p_center_any": 0.3,
+  "hflip": true,
+  "color_jitter": true,
+  "p_blur": 0.2,
+  "p_noise": 0.2,
+  "copy_paste": true,
+  "p_copy_paste": 0.5,
+  "copy_paste_max": 4,
+  "backbone": "mobilenetv3_small_050",
+  "pretrained": true,
+  "out_indices": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "neck_ch": 64,
+  "head_ch": 64,
+  "max_params": 500000,
+  "stride": 4,
+  "gauss_alpha": 0.54,
+  "min_sigma": 0.8,
+  "w_hm": 1.0,
+  "w_wh": 1.0,
+  "w_off": 1.0,
+  "iters": 2500,
+  "batch": 16,
+  "lr": 0.002,
+  "weight_decay": 0.0001,
+  "warmup": 200,
+  "eval_every": 500,
+  "seed": 0,
+  "num_workers": 0,
+  "device": "auto",
+  "score_floor": 0.05,
+  "max_dets": 500,
+  "match_rule": "center",
+  "center_frac": 0.5,
+  "iou_thr": 0.3,
+  "target_fa_per_min": 30.0,
+  "iter_choice_tolerance": 0.01
+}

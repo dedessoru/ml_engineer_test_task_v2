@@ -1,0 +1,16 @@
+{
+  "n_params": 324197,
+  "iters": 2500,
+  "seed": 0,
+  "train_clips": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "git_commit": "8c5a0c4310adf3c93d7e236eddd19ac270cf003e",
+  "created": "2026-12-01 10:10:21",
+  "manifest_sha256": "848c60a5f5c6036c5f8d8aee3545b96f0bebe8585627a936ba94f01683111fcd",
+  "model_sha256": "a17440e1c745d30ee0afe529a94a247ac4f76fd8ecd22ddc01b2000ae272ca25",
+  "checkpoint_rule": "last iteration, no checkpoint selection"
+}
